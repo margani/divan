@@ -92,11 +92,19 @@ function fresh(req) {
   return fetch(req, { cache: 'no-cache' });
 }
 
+// Every poem and book a reader opens stayed in this cache forever; keep the
+// most recently written entries (put() moves an entry to the end of keys()).
+const MAX_DATA_ENTRIES = 400;
+async function trim(cache) {
+  const keys = await cache.keys();
+  await Promise.all(keys.slice(0, Math.max(0, keys.length - MAX_DATA_ENTRIES)).map((k) => cache.delete(k)));
+}
+
 async function staleWhileRevalidate(req, e) {
   const cache = await caches.open(DATA);
   const hit = await cache.match(req);
   const fresh = fetch(req).then((res) => {
-    if (res.ok) cache.put(req, res.clone());
+    if (res.ok) cache.put(req, res.clone()).then(() => trim(cache)).catch(() => {});
     return res;
   });
   if (hit) {
