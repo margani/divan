@@ -431,3 +431,95 @@ test('a trailing slash reads the same cache entry, unknown endpoints are not cac
   assert.equal(unknown.headers.get('cache-control'), 'no-store');
   assert.deepEqual([...cache.store.keys()], [`https://divan.test/api/poets?shape=${SHAPE_VERSION}`]);
 });
+
+test('API responses carry their own security headers', async () => {
+  const res = await handle(new Request('https://divan.test/api/version'), { cache: null, waitUntil() {}, version: 'abc' });
+  assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
+  assert.match(res.headers.get('strict-transport-security'), /max-age=/);
+  assert.match(res.headers.get('content-security-policy'), /default-src 'none'/);
+});
+
+test('an entry older than a day is served stale and refreshed behind the reader', async () => {
+  const fetchFn = stubFetch({ [`${UP}/poets`]: [] });
+  const cache = memoryCache();
+  const pending = [];
+  const ctx = (now) => ({ cache, waitUntil: (p) => pending.push(p), fetchFn });
+  const realNow = Date.now;
+  try {
+    const t0 = realNow();
+    Date.now = () => t0;
+    await handle(new Request('https://divan.test/api/poets'), ctx());
+    await Promise.all(pending);
+    assert.equal(fetchFn.calls.length, 1);
+
+    Date.now = () => t0 + 23 * 3600 * 1000;
+    const fresh = await handle(new Request('https://divan.test/api/poets'), ctx());
+    assert.equal(fresh.headers.get('x-divan-cache'), 'hit');
+    assert.match(fresh.headers.get('cache-control'), /max-age=3600, s-maxage=86400/, 'the reader sees the normal cache-control');
+    assert.equal(fresh.headers.get('x-divan-stored'), null, 'internal headers stay internal');
+
+    Date.now = () => t0 + 25 * 3600 * 1000;
+    const stale = await handle(new Request('https://divan.test/api/poets'), ctx());
+    assert.equal(stale.headers.get('x-divan-cache'), 'stale');
+    assert.equal(stale.status, 200);
+    await Promise.all(pending);
+    assert.equal(fetchFn.calls.length, 2, 'one refresh');
+
+    const again = await handle(new Request('https://divan.test/api/poets'), ctx());
+    assert.equal(again.headers.get('x-divan-cache'), 'hit', 'the refresh renewed the entry');
+  } finally {
+    Date.now = realNow;
+  }
+});
+
+test('when Ganjoor is down a stale entry keeps being served and is retried in minutes, not per read', async () => {
+  let fail = false;
+  const base = stubFetch({ [`${UP}/poets`]: [] });
+  const fetchFn = async (...a) => {
+    if (fail) throw new Error('down');
+    return base(...a);
+  };
+  const cache = memoryCache();
+  const pending = [];
+  const ctx = { cache, waitUntil: (p) => pending.push(p), fetchFn };
+  const realNow = Date.now;
+  const realErr = console.error;
+  console.error = () => {};
+  try {
+    const t0 = realNow();
+    Date.now = () => t0;
+    await handle(new Request('https://divan.test/api/poets'), ctx);
+    await Promise.all(pending);
+    fail = true;
+    Date.now = () => t0 + 30 * 3600 * 1000;
+    const res = await handle(new Request('https://divan.test/api/poets'), ctx);
+    await Promise.all(pending);
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get('x-divan-cache'), 'stale');
+    // Right after the failed refresh the entry counts as fresh for a few minutes.
+    const next = await handle(new Request('https://divan.test/api/poets'), ctx);
+    assert.equal(next.headers.get('x-divan-cache'), 'hit');
+    Date.now = () => t0 + 30 * 3600 * 1000 + 6 * 60 * 1000;
+    const later = await handle(new Request('https://divan.test/api/poets'), ctx);
+    assert.equal(later.headers.get('x-divan-cache'), 'stale');
+  } finally {
+    Date.now = realNow;
+    console.error = realErr;
+  }
+});
+
+test('200 responses, fresh from Ganjoor and from the cache, carry the security headers', async () => {
+  const fetchFn = stubFetch({ [`${UP}/poets`]: [] });
+  const cache = memoryCache();
+  const pending = [];
+  const ctx = { cache, waitUntil: (p) => pending.push(p), fetchFn };
+  const miss = await handle(new Request('https://divan.test/api/poets'), ctx);
+  await Promise.all(pending);
+  const hit = await handle(new Request('https://divan.test/api/poets'), ctx);
+  for (const res of [miss, hit]) {
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
+    assert.match(res.headers.get('content-security-policy'), /default-src 'none'/);
+    assert.match(res.headers.get('strict-transport-security'), /max-age=/);
+  }
+});

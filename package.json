@@ -1,6 +1,6 @@
 {
   "name": "divan",
-  "version": "0.10.1",
+  "version": "0.10.2",
   "private": true,
   "type": "module",
   "description": "A modern reading interface for Persian poetry, built on Ganjoor's public data",
@@ -14,7 +14,7 @@
     "wrangler": "^4.156.0"
   },
   "allowScripts": {
-    "workerd@1.20261023.1": true
+    "workerd@1.20261217.1": true
   },
   "license": "MIT"
 }
