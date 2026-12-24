@@ -507,3 +507,19 @@ test('when Ganjoor is down a stale entry keeps being served and is retried in mi
     console.error = realErr;
   }
 });
+
+test('200 responses, fresh from Ganjoor and from the cache, carry the security headers', async () => {
+  const fetchFn = stubFetch({ [`${UP}/poets`]: [] });
+  const cache = memoryCache();
+  const pending = [];
+  const ctx = { cache, waitUntil: (p) => pending.push(p), fetchFn };
+  const miss = await handle(new Request('https://divan.test/api/poets'), ctx);
+  await Promise.all(pending);
+  const hit = await handle(new Request('https://divan.test/api/poets'), ctx);
+  for (const res of [miss, hit]) {
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
+    assert.match(res.headers.get('content-security-policy'), /default-src 'none'/);
+    assert.match(res.headers.get('strict-transport-security'), /max-age=/);
+  }
+});
