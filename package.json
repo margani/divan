@@ -14,7 +14,7 @@
     "wrangler": "^4.156.0"
   },
   "allowScripts": {
-    "workerd@1.20261023.1": true
+    "workerd@1.20261217.1": true
   },
   "license": "MIT"
 }
