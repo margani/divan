@@ -1253,3 +1253,59 @@ body.has-video .update-bar {
   color: var(--muted);
   line-height: 2;
 }
+
+/* Announced by screen readers, never shown: carries the new page's title. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Touch targets of at least 44px (WCAG 2.5.8 asks 24, Apple/Material 44-48;
+   measured at 390px: icon buttons were 40, song and favourite buttons 34-37,
+   breadcrumb links 23). */
+.icon-btn {
+  width: 2.75rem;
+  height: 2.75rem;
+}
+.player .close {
+  width: 2.75rem;
+  height: 2.75rem;
+}
+.listen,
+.song-play,
+.song-link,
+.fav-poem,
+.fav-couplet,
+.fav-remove,
+.fav-close,
+.seg button,
+.letters-btn,
+.letters-close {
+  min-height: 2.75rem;
+}
+.crumbs a {
+  display: inline-block;
+  padding-block: 0.65rem;
+}
+/* The search field's border was ~1.25:1 against the page (WCAG 1.4.11 wants
+   3:1 for the edge of a control); --muted is 5:1. */
+.search {
+  border-color: var(--muted);
+}
+.search:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.fav-couplet-unit:focus-visible,
+.couplet:focus-visible,
+.band:focus-visible,
+.free > p:focus-visible,
+.stanza > p[data-o]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

@@ -205,7 +205,11 @@ function openPlayer(poem, list, article) {
       article.removeEventListener('click', onVerseClick);
       window.removeEventListener('wheel', onUserScroll);
       window.removeEventListener('touchmove', onUserScroll);
-      if ('mediaSession' in navigator) navigator.mediaSession.metadata = null;
+      if ('mediaSession' in navigator) {
+        navigator.mediaSession.metadata = null;
+        // Lock-screen keys must not drive an audio element that is gone.
+        for (const a of ['play', 'pause', 'seekbackward', 'seekforward', 'seekto']) navigator.mediaSession.setActionHandler(a, null);
+      }
     },
   };
 }
