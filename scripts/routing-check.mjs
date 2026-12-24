@@ -54,7 +54,7 @@ try {
   // Malformed URL.
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto(base + '/%E0%A4%A');
+  await page.goto(base + '/%FF');
   await page.waitForTimeout(800);
   expect((await page.textContent('#app')).trim().length > 0, 'malformed URL left a blank page');
   expect(errors.length === 0, `malformed URL threw: ${errors}`);
