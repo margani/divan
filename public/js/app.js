@@ -13,6 +13,7 @@ import { api } from './api.js';
 import { watchUpdates } from './update.js';
 
 const app = document.getElementById('app');
+const status = document.getElementById('route-status');
 const GANJOOR = 'https://ganjoor.net';
 
 function render(...children) {
@@ -162,7 +163,16 @@ async function route() {
   // A recitation or song belongs to its poem; leaving the page ends it.
   stopPlayer();
   stopSong();
-  const path = decodeURIComponent(location.pathname).replace(/\/+$/, '') || '/';
+  let path;
+  try {
+    path = decodeURIComponent(location.pathname).replace(/\/+$/, '') || '/';
+  } catch {
+    // A hand-typed or truncated %-escape throws URIError; without this the
+    // page stayed blank.
+    setTitle('پیدا نشد');
+    showState('این صفحه در گنجور پیدا نشد.');
+    return;
+  }
   for (const a of document.querySelectorAll('.tools a')) {
     if (a.getAttribute('href') === path) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
@@ -204,14 +214,38 @@ document.addEventListener('click', (e) => {
   const url = new URL(a.href);
   if (url.origin !== location.origin) return;
   e.preventDefault();
-  if (url.pathname + url.search === location.pathname + location.search) return;
+  if (url.pathname + url.search === location.pathname + location.search) {
+    // The skip link: the global handler used to swallow it, so focus never moved.
+    if (url.hash === '#app') focusPage();
+    return;
+  }
+  // Remember where Back should return to; the loading state shrinks the page
+  // and would otherwise clamp the scroll to the top.
+  history.replaceState({ y: window.scrollY }, '');
   // Keep the query: a poet page links to /songs?poet=/hafez.
   history.pushState(null, '', url.pathname + url.search);
   window.scrollTo(0, 0);
-  route().then(() => app.focus({ preventScroll: true }));
+  route().then(focusPage);
 });
 
-window.addEventListener('popstate', route);
+// Focus the page's heading (a short thing to announce) rather than <main>,
+// which would make a screen reader read the whole page.
+function focusPage() {
+  const heading = app.querySelector('h1');
+  const target = heading || app;
+  if (heading) heading.tabIndex = -1;
+  target.focus({ preventScroll: true });
+  status.textContent = document.title;
+}
+
+history.scrollRestoration = 'manual';
+window.addEventListener('popstate', (e) => {
+  const y = e.state?.y || 0;
+  route().then(() => {
+    window.scrollTo(0, y);
+    status.textContent = document.title;
+  });
+});
 setupHeader();
 document.getElementById('version').textContent = `نسخهٔ ${faDigits(VERSION)}`;
 route();

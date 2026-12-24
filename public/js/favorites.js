@@ -20,7 +20,12 @@ export function heart() {
 function load() {
   try {
     const data = JSON.parse(localStorage.getItem(KEY) || '{}');
-    return { poems: Array.isArray(data.poems) ? data.poems : [], couplets: Array.isArray(data.couplets) ? data.couplets : [] };
+    // Entries edited by hand or from an older format must not break every poem page.
+    const ok = (list, valid) => (Array.isArray(list) ? list.filter((x) => x && typeof x === 'object' && valid(x)) : []);
+    return {
+      poems: ok(data.poems, (p) => typeof p.url === 'string'),
+      couplets: ok(data.couplets, (c) => typeof c.key === 'string' && typeof c.url === 'string'),
+    };
   } catch {
     return { poems: [], couplets: [] };
   }
@@ -87,10 +92,29 @@ export function setupFavorites(poem, { head, article }) {
     selected?.classList.remove('selected');
     bar = selected = null;
   };
+  // Keyboard and screen-reader readers reach a couplet with Tab and open its
+  // bar with Enter or Space; before this the bar was pointer-only.
+  for (const u of units) {
+    u.tabIndex = 0;
+    u.setAttribute('role', 'button');
+    u.addEventListener('keydown', (e) => {
+      if ((e.key === 'Enter' || e.key === ' ') && e.target === u) {
+        e.preventDefault();
+        open(u, true);
+      }
+    });
+  }
   article.addEventListener('click', (e) => {
     if (e.target.closest('a, button') || window.getSelection()?.toString()) return;
-    const unit = e.target.closest(UNIT);
-    if (!unit || unit === selected) return close();
+    open(e.target.closest(UNIT), false);
+  });
+  function open(unit, byKeyboard) {
+    if (!unit || unit === selected) {
+      const was = selected;
+      close();
+      if (byKeyboard) was?.focus();
+      return;
+    }
     close();
     selected = unit;
     unit.classList.add('selected');
@@ -112,10 +136,14 @@ export function setupFavorites(poem, { head, article }) {
     });
     draw();
     const done = h('button', { type: 'button', class: 'fav-close' }, 'بستن');
-    done.addEventListener('click', close);
+    done.addEventListener('click', () => {
+      close();
+      unit.focus({ preventScroll: true });
+    });
     bar = h('div', { class: 'verse-actions' }, btn, done);
     unit.after(bar);
-  });
+    if (byKeyboard) btn.focus();
+  }
   markSaved();
 }
 
@@ -128,8 +156,16 @@ export function favoritesView() {
     const removeBtn = (onClick) => {
       const b = h('button', { type: 'button', class: 'fav-remove' }, 'برداشتن');
       b.addEventListener('click', () => {
+        const all = [...view.querySelectorAll('.fav-remove')];
+        const at = all.indexOf(b);
         onClick();
         draw();
+        // The pressed button is gone; without this focus fell to <body> and a
+        // keyboard reader restarted from the top of the page.
+        const left = view.querySelectorAll('.fav-remove');
+        const h1 = view.querySelector('h1');
+        h1.tabIndex = -1;
+        (left[Math.min(at, left.length - 1)] || h1).focus();
       });
       return b;
     };
