@@ -235,3 +235,13 @@ delegate and why. (Owner decision 2026-11-10.)
   hide only the sung rows, so poems without songs stayed visible with the
   filter on. A book's list holds more than the filter's rows: hide over
   `list.children`. `sung-check` caught it.
+- 2026-12-24: the Workers Cache API ignores `stale-while-revalidate` and
+  `stale-if-error`, so the old `FRESH` header never kept anything past 24 h.
+  The edge cache now stamps entries itself (`lib/ganjoor.js`). Pages'
+  `_headers` also does not apply to Function responses; `/api` sets its own.
+- 2026-12-24: Cloudflare's edge answers a URL with broken %-escapes
+  (`/%E0%A4%A`) with its own 400 before the app runs; only `/%FF`-style
+  (valid escape, invalid UTF-8) reaches `decodeURIComponent`. `routing-check`
+  uses the second kind so it works on production too.
+- 2026-12-24: `scripts/upgrade-check.mjs` needs two free ports; other sessions
+  keep python servers on 8790/8791, so use 8789 for the previous release.
