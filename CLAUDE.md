@@ -131,8 +131,12 @@ lies with the reuser.
   `/api/version`; logic in `lib/ganjoor.js`.
 - Recitation timings: `/api/audio/verses/{id}` is already corrected for old
   files (`OneSecondBugFix`) and keyed by `VOrder`; 0 is the title.
-  Edge cache: a day fresh, a week stale-while-revalidate. The Cache API only
-  works on the custom domain, not on `*.pages.dev`.
+  Edge cache: a day fresh, then a week served stale while refreshed in the
+  background by our own `x-divan-stored`/`x-divan-ttl` headers (the Cache API
+  ignores `stale-while-revalidate`, audit 2026-12-24); a failed refresh keeps
+  the stale copy and retries in 5 minutes. The Cache API only works on the
+  custom domain, not on `*.pages.dev`. `_headers` does not apply to Function
+  responses, so `json()` sets nosniff, HSTS and a locked-down CSP itself.
 
 ## Checks before merging
 
