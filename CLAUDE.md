@@ -145,7 +145,7 @@ theme checks, screenshots in `shots/`), `node scripts/offline-check.mjs` and
 `node scripts/player-check.mjs` (plays real Ganjoor audio),
 `node scripts/header-check.mjs`, `node scripts/finder-check.mjs`,
 `node scripts/songs-check.mjs`, `node scripts/sung-check.mjs`,
-`node scripts/favorites-check.mjs` and
+`node scripts/favorites-check.mjs`, `node scripts/routing-check.mjs` and
 `TMPDIR=<scratch> node scripts/update-check.mjs` (a returning reader gets new
 code despite a long browser cache). Before every release, also run
 `node scripts/upgrade-check.mjs <previous-release-url> <this-url>`: the
