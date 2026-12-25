@@ -523,3 +523,22 @@ test('200 responses, fresh from Ganjoor and from the cache, carry the security h
     assert.match(res.headers.get('strict-transport-security'), /max-age=/);
   }
 });
+
+test('the API is refused on the production pages.dev host only', async () => {
+  const get = async (host) => {
+    const fetchFn = stubFetch({ [`${UP}/poets`]: [] });
+    const statuses = [];
+    for (const path of ['version', 'poets']) {
+      const res = await handle(new Request(`https://${host}/api/${path}`), { cache: null, waitUntil() {}, fetchFn });
+      statuses.push(res.status);
+    }
+    return { statuses, upstream: fetchFn.calls.length };
+  };
+  // The zone's rate limit can't reach it, and a trailing dot is the same host.
+  for (const host of ['divan-5yt.pages.dev', 'DIVAN-5yt.pages.dev', 'divan-5yt.pages.dev.']) {
+    assert.deepEqual(await get(host), { statuses: [403, 403], upstream: 0 }, host);
+  }
+  for (const host of ['divan.whosane.dev', '1a2b3c4d.divan-5yt.pages.dev', 'some-branch.divan-5yt.pages.dev']) {
+    assert.deepEqual(await get(host), { statuses: [200, 200], upstream: 1 }, host);
+  }
+});

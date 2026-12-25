@@ -6,7 +6,8 @@ nicer reader that credits and links Ganjoor on every poem page.
 
 - Repo: https://github.com/margani/divan (public since 2026-10-30)
 - Production: https://divan.whosane.dev — Cloudflare Pages project `divan`
-  (also https://divan-5yt.pages.dev) on the "Hossein" account. Every merge to
+  (also https://divan-5yt.pages.dev, where `/api` answers 403: the zone's rate
+  limit can't reach that host) on the "Hossein" account. Every merge to
   `main` deploys production through the Pages GitHub integration; PR branches
   get preview deploys. No build step (`public/` is the output dir).
 - DNS: proxied CNAME `divan` → `divan-5yt.pages.dev` in the whosane.dev zone,
