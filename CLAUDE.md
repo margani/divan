@@ -10,6 +10,13 @@ nicer reader that credits and links Ganjoor on every poem page.
   limit can't reach that host) on the "Hossein" account. Every merge to
   `main` deploys production through the Pages GitHub integration; PR branches
   get preview deploys. No build step (`public/` is the output dir).
+- Preview, branch and per-deployment hosts (`*.divan-5yt.pages.dev`) are
+  behind Cloudflare Access (app «divan preview deployments», policy
+  `Allow Me`; owner decision 2026-12-25, #65), so unauthenticated checks run
+  locally or against production. On 2026-12-25 all older deployments were
+  deleted too: there is no dashboard rollback to them, roll back by reverting
+  in git. A docs-only merge can skip the deploy with `[CF-Pages-Skip]` at the
+  start of the commit message.
 - DNS: proxied CNAME `divan` → `divan-5yt.pages.dev` in the whosane.dev zone,
   created with `cfapi --net`.
 - Verify a deploy: `curl https://divan.whosane.dev/api/version` must report the
